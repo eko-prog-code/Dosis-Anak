@@ -1,0 +1,6 @@
+{
+  "name": "MedicTech E-Resep",
+  "description": "Aplikasi resep medis digital interaktif berbasis Firebase Realtime Database dengan animasi dispenser resep.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
