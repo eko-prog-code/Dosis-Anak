@@ -5,10 +5,8 @@ interface PrescriptionPaperProps {
   prescription: PrescriptionRecord | null;
   category: string;
   weightInput: string;
-  availableWeights: number[];
   totalFormulas: number;
   activeFormulaIndex: number;
-  onPickWeight: (weight: number) => void;
 }
 
 function formatMedicationHeader(med: Medication): string {
@@ -68,10 +66,8 @@ export function PrescriptionPaper({
   prescription,
   category,
   weightInput,
-  availableWeights,
   totalFormulas,
   activeFormulaIndex,
-  onPickWeight,
 }: PrescriptionPaperProps) {
   if (!prescription) {
     return (
@@ -99,23 +95,6 @@ export function PrescriptionPaper({
               Belum ada formula tersimpan di kategori{' '}
               <span className="font-medium text-slate-800">{category}</span> untuk berat tersebut.
             </p>
-            {availableWeights.length > 0 && (
-              <div className="pt-2">
-                <p className="text-xs text-slate-500 mb-2.5">Pilih berat badan yang tersedia:</p>
-                <div className="flex flex-wrap items-center justify-center gap-2">
-                  {availableWeights.map((w) => (
-                    <button
-                      key={w}
-                      type="button"
-                      onClick={() => onPickWeight(w)}
-                      className="min-h-[42px] px-4 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 active:scale-[0.97] text-[#0b56c5] font-semibold text-xs border border-blue-200 transition-all tabular-nums cursor-pointer"
-                    >
-                      {w} kg
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>

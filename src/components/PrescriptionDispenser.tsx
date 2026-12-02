@@ -9,7 +9,6 @@ interface PrescriptionDispenserProps {
   onCategoryChange: (category: string) => void;
   weightInput: string;
   onWeightInputChange: (value: string) => void;
-  availableWeights: number[];
   matchingPrescriptions: PrescriptionRecord[];
   activeIndex: number;
   isPaperOut: boolean;
@@ -18,7 +17,6 @@ interface PrescriptionDispenserProps {
   onOpen: () => void;
   onPrev: () => void;
   onNext: () => void;
-  onQuickSelectWeight: (weight: number) => void;
 }
 
 export function PrescriptionDispenser({
@@ -27,7 +25,6 @@ export function PrescriptionDispenser({
   onCategoryChange,
   weightInput,
   onWeightInputChange,
-  availableWeights,
   matchingPrescriptions,
   activeIndex,
   isPaperOut,
@@ -36,7 +33,6 @@ export function PrescriptionDispenser({
   onOpen,
   onPrev,
   onNext,
-  onQuickSelectWeight,
 }: PrescriptionDispenserProps) {
   const prefersReducedMotion = useReducedMotion();
 
@@ -165,32 +161,6 @@ export function PrescriptionDispenser({
             </div>
           </div>
 
-          {/* Quick Weight Selector */}
-          {availableWeights.length > 0 && (
-            <div className="mt-2.5 flex items-center justify-end gap-2 text-[11px] text-slate-500">
-              <span>Tersedia:</span>
-              <div className="flex items-center gap-1.5">
-                {availableWeights.map((w) => {
-                  const isSelected = Number(weightInput) === w;
-                  return (
-                    <button
-                      key={w}
-                      type="button"
-                      onClick={() => onQuickSelectWeight(w)}
-                      className={`px-2.5 py-1 rounded-md font-semibold tabular-nums transition-colors cursor-pointer ${
-                        isSelected
-                          ? 'bg-[#0b56c5] text-white'
-                          : 'bg-white/85 text-[#0c2653] hover:bg-white border border-slate-200/80'
-                      }`}
-                    >
-                      {w} kg
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
           {/* Open Row: Round Pre Button (Left) + Open Button (Center) + Round Next Button (Right) */}
           <div className="mt-4 flex items-center justify-center gap-3">
             <AnimatePresence>
@@ -312,10 +282,8 @@ export function PrescriptionDispenser({
                     prescription={activePrescription}
                     category={selectedCategory}
                     weightInput={weightInput}
-                    availableWeights={availableWeights}
                     totalFormulas={matchingPrescriptions.length}
                     activeFormulaIndex={activeIndex}
-                    onPickWeight={onQuickSelectWeight}
                   />
                 </motion.div>
               )}

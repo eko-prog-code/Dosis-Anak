@@ -56,13 +56,6 @@ export default function App() {
     [prescriptions],
   );
 
-  const availableWeights = useMemo(() => {
-    const weights = prescriptions
-      .filter((item) => item.category === selectedCategory)
-      .map((item) => item.patient.weight);
-    return Array.from(new Set(weights)).sort((a, b) => a - b);
-  }, [prescriptions, selectedCategory]);
-
   const matchingPrescriptions = useMemo(() => {
     if (dispensedWeight === null) return [];
     return prescriptions.filter(
@@ -91,11 +84,6 @@ export default function App() {
       return;
     }
     triggerDispense(selectedCategory, parsedWeight, 0);
-  };
-
-  const handleQuickSelectWeight = (weight: number) => {
-    setWeightInput(String(weight));
-    triggerDispense(selectedCategory, weight, 0);
   };
 
   const handlePrev = () => {
@@ -160,7 +148,6 @@ export default function App() {
           onCategoryChange={handleCategoryChange}
           weightInput={weightInput}
           onWeightInputChange={setWeightInput}
-          availableWeights={availableWeights}
           matchingPrescriptions={matchingPrescriptions}
           activeIndex={activeIndex}
           isPaperOut={isPaperOut}
@@ -169,7 +156,6 @@ export default function App() {
           onOpen={handleOpen}
           onPrev={handlePrev}
           onNext={handleNext}
-          onQuickSelectWeight={handleQuickSelectWeight}
         />
       </main>
     </div>
