@@ -1,17 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PrescriptionDispenser } from './components/PrescriptionDispenser';
-import { subscribePrescriptions, syncInitialPrescriptions } from './services/firebase';
-import type { PrescriptionRecord } from './types/prescription';
+import { PrescriptionManager } from './components/PrescriptionManager';
+import {
+  DEFAULT_CATEGORIES,
+  deletePrescription,
+  getNextPrescriptionId,
+  savePrescription,
+  subscribePrescriptions,
+  syncInitialPrescriptions,
+} from './services/firebase';
+import type { Prescription, PrescriptionRecord } from './types/prescription';
 
 export default function App() {
   const [prescriptions, setPrescriptions] = useState<PrescriptionRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const [selectedCategory, setSelectedCategory] = useState<string>('Obat Batuk Pilek');
+  const [selectedCategory, setSelectedCategory] = useState<string>(DEFAULT_CATEGORIES[0]);
   const [weightInput, setWeightInput] = useState<string>('14');
 
-  const [dispensedCategory, setDispensedCategory] = useState<string>('Obat Batuk Pilek');
+  const [dispensedCategory, setDispensedCategory] = useState<string>(DEFAULT_CATEGORIES[0]);
   const [dispensedWeight, setDispensedWeight] = useState<number | null>(null);
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [isPaperOut, setIsPaperOut] = useState<boolean>(false);
@@ -31,12 +39,10 @@ export default function App() {
         setIsLoading(false);
         setErrorMessage(null);
 
-        if (records.length > 0) {
-          const uniqueCategories = Array.from(new Set(records.map((r) => r.category)));
-          setSelectedCategory((prev) =>
-            uniqueCategories.includes(prev) ? prev : uniqueCategories[0],
-          );
-        }
+        const allCats = Array.from(
+          new Set([...DEFAULT_CATEGORIES, ...records.map((r) => r.category)]),
+        );
+        setSelectedCategory((prev) => (allCats.includes(prev) ? prev : allCats[0]));
       },
       (err) => {
         if (!isMounted) return;
@@ -52,18 +58,32 @@ export default function App() {
   }, []);
 
   const categories = useMemo(
-    () => Array.from(new Set(prescriptions.map((item) => item.category))),
+    () =>
+      Array.from(
+        new Set([...DEFAULT_CATEGORIES, ...prescriptions.map((item) => item.category)]),
+      ),
     [prescriptions],
   );
 
   const matchingPrescriptions = useMemo(() => {
     if (dispensedWeight === null) return [];
-    return prescriptions.filter(
-      (item) =>
-        item.category === dispensedCategory &&
-        Number(item.patient.weight) === Number(dispensedWeight),
-    );
+    return prescriptions
+      .filter(
+        (item) =>
+          item.category === dispensedCategory &&
+          Number(item.patient.weight) === Number(dispensedWeight),
+      )
+      .sort((a, b) => {
+        const formulaCompare = a.formula.localeCompare(b.formula, 'id', { numeric: true });
+        if (formulaCompare !== 0) return formulaCompare;
+        return a.id.localeCompare(b.id, 'id', { numeric: true });
+      });
   }, [prescriptions, dispensedCategory, dispensedWeight]);
+
+  const suggestedId = useMemo(
+    () => getNextPrescriptionId(prescriptions),
+    [prescriptions],
+  );
 
   const triggerDispense = (category: string, weight: number, formulaIndex = 0) => {
     setDispensedCategory(category);
@@ -109,6 +129,42 @@ export default function App() {
     }
   };
 
+  const handleSavePrescription = async (
+    id: string,
+    payload: Prescription,
+    existingStoragePath?: string,
+  ) => {
+    await savePrescription(id, payload, existingStoragePath);
+  };
+
+  const handleDeletePrescription = async (record: PrescriptionRecord) => {
+    await deletePrescription(record);
+  };
+
+  const handlePrintFromManager = (record: PrescriptionRecord) => {
+    const sameGroup = prescriptions
+      .filter(
+        (item) =>
+          item.category === record.category &&
+          Number(item.patient.weight) === Number(record.patient.weight),
+      )
+      .sort((a, b) => {
+        const formulaCompare = a.formula.localeCompare(b.formula, 'id', { numeric: true });
+        if (formulaCompare !== 0) return formulaCompare;
+        return a.id.localeCompare(b.id, 'id', { numeric: true });
+      });
+
+    const targetIndex = Math.max(
+      0,
+      sameGroup.findIndex((item) => item.id === record.id),
+    );
+
+    setSelectedCategory(record.category);
+    setWeightInput(String(record.patient.weight));
+    triggerDispense(record.category, record.patient.weight, targetIndex);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="min-h-screen bg-[radial-gradient(ellipse_at_top,_#fafdff_0%,_#e8f1fb_55%,_#dce8f6_100%)] text-[#0f2447] flex flex-col">
       <header className="w-full border-b border-slate-200/70 bg-white/60 backdrop-blur-md">
@@ -129,7 +185,7 @@ export default function App() {
         {errorMessage && (
           <div
             role="alert"
-            className="w-full max-w-[400px] mb-6 rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800 flex items-center justify-between gap-3"
+            className="w-full max-w-[420px] mb-6 rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800 flex items-center justify-between gap-3"
           >
             <span>{errorMessage}</span>
             <button
@@ -156,6 +212,16 @@ export default function App() {
           onOpen={handleOpen}
           onPrev={handlePrev}
           onNext={handleNext}
+        />
+
+        <PrescriptionManager
+          prescriptions={prescriptions}
+          categories={categories}
+          isLoading={isLoading}
+          suggestedId={suggestedId}
+          onSavePrescription={handleSavePrescription}
+          onDeletePrescription={handleDeletePrescription}
+          onPrintRecord={handlePrintFromManager}
         />
       </main>
     </div>

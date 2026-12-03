@@ -36,6 +36,8 @@ export interface Prescription {
 
 export interface PrescriptionRecord extends Prescription {
   id: string;
+  /** Internal RTDB relative path (e.g. 'prescriptions/prescriptions/RESEP001') */
+  storagePath?: string;
 }
 
 export type PrescriptionsMap = Record<string, Prescription>;
